@@ -134,7 +134,7 @@ export default function Home() {
     <div className="h-screen w-screen bg-zinc-950 text-zinc-100">
       {/* Top bar */}
       <div className="h-12 border-b border-zinc-800 flex items-center px-4">
-        <div className="font-semibold">RobotFiddle (MVP)</div>
+        <div className="font-semibold">RobotFiddle</div>
         <div className="ml-4 text-sm text-zinc-400">Mission 3: Steering</div>
 
         <div className="ml-auto flex gap-2 text-sm">
