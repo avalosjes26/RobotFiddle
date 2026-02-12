@@ -14,11 +14,14 @@ type Control = { v: number; w: number };
 
 export type RobotSimHandle = {
   reset: () => void;
-  startForward: () => void;
   stop: () => void;
+
+  // programmatic control (Mission 4)
+  setVelocity: (v: number, w: number) => void;
+
+  // read-only state for grading
   getPose: () => Pose;
   getCollided: () => boolean;
-  setTurnRate: (w: number) => void;
 };
 
 function clamp(value: number, min: number, max: number) {
@@ -53,12 +56,10 @@ const RobotSim = forwardRef<RobotSimHandle>(function RobotSim(_props, ref) {
     []
   );
 
-  // Robot + obstacle constants (meters)
   const robotRadiusM = 0.18;
-
   const obstacle = useMemo(() => ({ x: 3.4, y: 1.8, w: 0.7, h: 0.7 }), []);
   const startPose = useMemo(() => ({ x: 1, y: 2, theta: 0 }), []);
-  const goalX = startPose.x + 1.0; // 1 meter forward line
+  const goalX = startPose.x + 1.0; // 1m forward marker
 
   const [pose, setPose] = useState<Pose>(startPose);
   const [u, setU] = useState<Control>({ v: 0, w: 0 });
@@ -72,28 +73,23 @@ const RobotSim = forwardRef<RobotSimHandle>(function RobotSim(_props, ref) {
     setCollided(false);
   };
 
-  const startForward = () => {
-    // keep current turn rate, only set forward speed
-    setU((prev) => ({ ...prev, v: 0.6 }));
-    setRunning(true);
-  };
-
   const stop = () => {
-    setU((prev) => ({ ...prev, v: 0 }));
+    setU({ v: 0, w: 0 });
     setRunning(false);
   };
 
-  const setTurnRate = (w: number) => {
-    setU((prev) => ({ ...prev, w }));
+  const setVelocity = (v: number, w: number) => {
+    setU({ v, w });
+    // If either v or w is nonzero, we should simulate motion
+    setRunning(!(v === 0 && w === 0));
   };
 
   useImperativeHandle(ref, () => ({
     reset,
-    startForward,
     stop,
+    setVelocity,
     getPose: () => pose,
     getCollided: () => collided,
-    setTurnRate,
   }));
 
   // Physics loop
@@ -132,7 +128,7 @@ const RobotSim = forwardRef<RobotSimHandle>(function RobotSim(_props, ref) {
         if (hit) {
           setCollided(true);
           setRunning(false);
-          setU((prev) => ({ ...prev, v: 0 }));
+          setU({ v: 0, w: 0 });
         }
 
         return next;
@@ -223,7 +219,7 @@ const RobotSim = forwardRef<RobotSimHandle>(function RobotSim(_props, ref) {
       );
       ctx.stroke();
 
-      // HUD text
+      // HUD
       ctx.fillStyle = "#a1a1aa";
       ctx.font = "14px system-ui";
       ctx.fillText(
@@ -233,14 +229,10 @@ const RobotSim = forwardRef<RobotSimHandle>(function RobotSim(_props, ref) {
         12,
         20
       );
-      ctx.fillText(
-        `cmd: v=${u.v.toFixed(2)} m/s  w=${u.w.toFixed(2)} rad/s`,
-        12,
-        40
-      );
+      ctx.fillText(`cmd: v=${u.v.toFixed(2)}  w=${u.w.toFixed(2)}`, 12, 40);
       if (collided) {
         ctx.fillStyle = "#fca5a5";
-        ctx.fillText("COLLISION! Press Reset (R).", 12, 60);
+        ctx.fillText("COLLISION! Reset to try again.", 12, 60);
       }
 
       requestAnimationFrame(draw);
